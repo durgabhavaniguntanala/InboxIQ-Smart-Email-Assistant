@@ -56,19 +56,21 @@ export type EmailCategory =
 
 export type EmailPriority = "high" | "medium" | "low";
 
+
 export interface DashboardEmail {
   id: number;
   company: string;
   sender: string;
   subject: string;
-  category: EmailCategory;
-  priority: EmailPriority;
+  category: "Jobs" | "Internships" | "Scholarships" | "Hackathons" | "Placements" | "College";
+  priority: "high" | "medium" | "low";
   receivedDate: string;
   deadline?: string;
   summary: string;
   avatarInitial: string;
   avatarColor: string;
   unread?: boolean;
+  gmailUrl?: string;
 }
 
 export interface StatCard {
