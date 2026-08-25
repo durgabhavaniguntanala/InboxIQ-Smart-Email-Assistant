@@ -52,7 +52,7 @@ CREDENTIALS_FILE = os.path.join(
 # URLS
 # ============================================================
 
-REDIRECT_URI = "http://localhost:8000/auth/callback"
+REDIRECT_URI = "https://inboxiq-backend-6ybk.onrender.com/auth/callback"
 
 FRONTEND_HOME = "http://localhost:5173/"
 

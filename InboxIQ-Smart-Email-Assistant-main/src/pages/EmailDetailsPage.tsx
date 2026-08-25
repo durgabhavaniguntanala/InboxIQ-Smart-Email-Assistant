@@ -44,7 +44,7 @@ export default function EmailDetailsPage() {
         setError("");
 
         const response = await fetch(
-          `http://localhost:8000/emails/${encodeURIComponent(id)}`
+          ` https://inboxiq-backend-6ybk.onrender.com/emails/${encodeURIComponent(id)}`
         );
 
         const data = await response.json();

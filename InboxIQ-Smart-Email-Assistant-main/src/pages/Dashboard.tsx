@@ -81,7 +81,7 @@ export default function Dashboard() {
         // Logout from backend
 
         window.location.replace(
-          "http://localhost:8000/auth/logout"
+          " https://inboxiq-backend-6ybk.onrender.com/auth/logout"
         );
 
       } else {
@@ -134,7 +134,7 @@ export default function Dashboard() {
 
 
     window.location.replace(
-      "http://localhost:8000/auth/logout"
+      " https://inboxiq-backend-6ybk.onrender.com/auth/logout"
     );
   };
 
@@ -155,7 +155,7 @@ export default function Dashboard() {
 
 
         const response = await fetch(
-          "http://localhost:8000/emails",
+          "https://inboxiq-backend-6ybk.onrender.com/emails",
           {
             credentials: "include",
             cache: "no-store",

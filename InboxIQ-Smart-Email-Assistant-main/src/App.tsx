@@ -41,7 +41,7 @@ function ProtectedRoute({
         try {
 
           const response = await fetch(
-            "http://localhost:8000/auth/status",
+            "https://inboxiq-backend-6ybk.onrender.com/auth/status",
             {
               credentials: "include",
               cache: "no-store",

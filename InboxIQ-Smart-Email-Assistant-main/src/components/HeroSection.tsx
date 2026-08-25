@@ -21,7 +21,7 @@ export function HeroSection() {
 
   const handleGoogleLogin = () => {
     window.location.href =
-      "http://localhost:8000/auth/login";
+      " https://inboxiq-backend-6ybk.onrender.com/auth/login";
   };
 
 

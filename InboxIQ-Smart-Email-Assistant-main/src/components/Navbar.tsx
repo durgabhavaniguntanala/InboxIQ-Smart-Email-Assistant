@@ -30,7 +30,7 @@ export function Navbar() {
 
   const handleGoogleLogin = () => {
     // Send user to FastAPI Google OAuth login
-    window.location.replace("http://localhost:8000/auth/login");
+    window.location.replace("https://inboxiq-backend-6ybk.onrender.com/auth/login");
   };
 
   // ============================================================

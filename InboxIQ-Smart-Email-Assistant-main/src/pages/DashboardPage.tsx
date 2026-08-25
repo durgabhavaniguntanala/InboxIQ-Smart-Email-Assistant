@@ -66,7 +66,7 @@ export default function DashboardPage() {
         setLoading(true);
         setError("");
 
-        const response = await fetch("http://127.0.0.1:8000/emails");
+        const response = await fetch("https://inboxiq-backend-6ybk.onrender.com/emails");
 
         if (!response.ok) {
           throw new Error(
