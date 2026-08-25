@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual environment
+venv/
+backend/venv/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Google OAuth credentials
+credentials.json
+backend/credentials.json
+token.json
+backend/token.json
+
+# Local database
+*.db
+backend/*.db
+
+# Node
+node_modules/
+
+# Build files
+dist/
+build/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
