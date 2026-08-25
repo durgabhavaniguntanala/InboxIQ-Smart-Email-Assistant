@@ -45,6 +45,7 @@ app.add_middleware(
     # Local frontend during development
     allow_origins=[
         "http://localhost:5173",
+        "https://inbox-iq-smart-email-assistant-ten.vercel.app",
     ],
 
     allow_credentials=True,
@@ -60,6 +61,7 @@ app.add_middleware(
 # ============================================================
 
 app.include_router(
+
     auth.router,
     prefix="/auth",
     tags=["Authentication"]

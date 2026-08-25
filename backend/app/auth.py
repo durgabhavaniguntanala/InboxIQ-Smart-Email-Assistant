@@ -66,10 +66,10 @@ REDIRECT_URI = (
 # React frontend is running locally.
 # ------------------------------------------------------------
 
-FRONTEND_HOME = "http://localhost:5173/"
+FRONTEND_HOME = "https://inbox-iq-smart-email-assistant-ten.vercel.app"
 
 FRONTEND_DASHBOARD = (
-    "http://localhost:5173/dashboard"
+    "https://inbox-iq-smart-email-assistant-ten.vercel.app/dashboard"
 )
 
 
