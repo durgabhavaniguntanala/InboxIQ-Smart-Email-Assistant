@@ -1,6 +1,7 @@
 import os
 
-# Allow OAuth over localhost HTTP during development
+# Allow OAuth over HTTP during local development.
+# This is only needed because your frontend is running on localhost.
 os.environ["OAUTHLIB_INSECURE_TRANSPORT"] = "1"
 
 from fastapi import APIRouter, Request
@@ -13,18 +14,17 @@ router = APIRouter()
 
 
 # ============================================================
-# TEMPORARY CREDENTIAL STORAGE
+# TEMPORARY GMAIL CREDENTIAL STORAGE
 # ============================================================
-# NOTE:
-# This is okay for local/single-user development.
-# Later this should be replaced with database/session-based
-# credential storage for multiple users.
+# This works for your current single-user/demo deployment.
+# For a real multi-user production application, move these
+# credentials to a proper database/session-based system.
 
 credentials_store = {}
 
 
 # ============================================================
-# GMAIL PERMISSION
+# GMAIL PERMISSIONS
 # ============================================================
 
 SCOPES = [
@@ -33,7 +33,7 @@ SCOPES = [
 
 
 # ============================================================
-# CREDENTIALS FILE
+# GOOGLE CREDENTIALS FILE
 # ============================================================
 
 BASE_DIR = os.path.dirname(
@@ -49,14 +49,28 @@ CREDENTIALS_FILE = os.path.join(
 
 
 # ============================================================
-# URLS
+# URL CONFIGURATION
 # ============================================================
 
-REDIRECT_URI = "https://inboxiq-backend-6ybk.onrender.com/auth/callback"
+# IMPORTANT:
+# This MUST exactly match the Redirect URI configured in
+# Google Cloud Console.
+
+REDIRECT_URI = (
+    "https://inboxiq-backend-6ybk.onrender.com/auth/callback"
+)
+
+
+# ------------------------------------------------------------
+# CURRENTLY TESTING:
+# React frontend is running locally.
+# ------------------------------------------------------------
 
 FRONTEND_HOME = "http://localhost:5173/"
 
-FRONTEND_DASHBOARD = "http://localhost:5173/dashboard"
+FRONTEND_DASHBOARD = (
+    "http://localhost:5173/dashboard"
+)
 
 
 # ============================================================
@@ -68,25 +82,58 @@ def login(request: Request):
 
     try:
 
+        # ----------------------------------------------------
+        # Check credentials file
+        # ----------------------------------------------------
+
+        if not os.path.exists(CREDENTIALS_FILE):
+
+            print("========================================")
+            print("CREDENTIALS FILE NOT FOUND")
+            print("Expected location:")
+            print(CREDENTIALS_FILE)
+            print("========================================")
+
+            return {
+                "error": "Google credentials file not found.",
+                "details": CREDENTIALS_FILE
+            }
+
+
+        # ----------------------------------------------------
+        # Create Google OAuth flow
+        # ----------------------------------------------------
+
         flow = Flow.from_client_secrets_file(
             CREDENTIALS_FILE,
             scopes=SCOPES,
             redirect_uri=REDIRECT_URI
         )
 
-        authorization_url, state = flow.authorization_url(
-            access_type="offline",
-            include_granted_scopes="true",
-            prompt="consent"
-        )
 
         # ----------------------------------------------------
-        # SAVE OAUTH INFORMATION IN SESSION
+        # Generate Google authorization URL
+        # ----------------------------------------------------
+
+        authorization_url, state = (
+            flow.authorization_url(
+                access_type="offline",
+                include_granted_scopes="true",
+                prompt="consent"
+            )
+        )
+
+
+        # ----------------------------------------------------
+        # Save OAuth state in session
         # ----------------------------------------------------
 
         request.session["oauth_state"] = state
 
-        request.session["code_verifier"] = flow.code_verifier
+        request.session["code_verifier"] = (
+            flow.code_verifier
+        )
+
 
         print()
         print("========================================")
@@ -97,13 +144,21 @@ def login(request: Request):
             "Code verifier saved:",
             bool(flow.code_verifier)
         )
+        print("Redirect URI:")
+        print(REDIRECT_URI)
         print("========================================")
         print()
+
+
+        # ----------------------------------------------------
+        # Redirect user to Google
+        # ----------------------------------------------------
 
         return RedirectResponse(
             authorization_url,
             status_code=302
         )
+
 
     except Exception as e:
 
@@ -133,13 +188,10 @@ def callback(request: Request):
     print("GOOGLE CALLBACK RECEIVED")
     print("========================================")
 
-    # --------------------------------------------------------
-    # CHECK IF USER IS ALREADY AUTHENTICATED
-    # --------------------------------------------------------
-    #
-    # This is important when the browser accidentally reaches
-    # the callback again.
-    #
+
+    # ========================================================
+    # CHECK IF ALREADY AUTHENTICATED
+    # ========================================================
 
     if (
         request.session.get("authenticated")
@@ -155,22 +207,28 @@ def callback(request: Request):
         )
 
 
-    # --------------------------------------------------------
-    # GET STATE FROM GOOGLE
-    # --------------------------------------------------------
+    # ========================================================
+    # GET GOOGLE PARAMETERS
+    # ========================================================
 
-    google_state = request.query_params.get("state")
+    google_state = request.query_params.get(
+        "state"
+    )
+
+    google_error = request.query_params.get(
+        "error"
+    )
+
 
     print(
         "State received from Google:",
         google_state
     )
 
-    # --------------------------------------------------------
-    # CHECK GOOGLE ERROR
-    # --------------------------------------------------------
 
-    google_error = request.query_params.get("error")
+    # ========================================================
+    # GOOGLE RETURNED AN ERROR
+    # ========================================================
 
     if google_error:
 
@@ -185,7 +243,13 @@ def callback(request: Request):
         )
 
 
+    # ========================================================
+    # STATE MUST EXIST
+    # ========================================================
+
     if not google_state:
+
+        print("No state received from Google.")
 
         return RedirectResponse(
             url=FRONTEND_HOME,
@@ -193,9 +257,9 @@ def callback(request: Request):
         )
 
 
-    # --------------------------------------------------------
-    # GET STATE FROM SESSION
-    # --------------------------------------------------------
+    # ========================================================
+    # GET OAUTH INFORMATION FROM SESSION
+    # ========================================================
 
     saved_state = request.session.get(
         "oauth_state"
@@ -217,9 +281,9 @@ def callback(request: Request):
     )
 
 
-    # --------------------------------------------------------
+    # ========================================================
     # SESSION MISSING
-    # --------------------------------------------------------
+    # ========================================================
 
     if not saved_state or not code_verifier:
 
@@ -227,21 +291,15 @@ def callback(request: Request):
             "OAuth session missing or expired."
         )
 
-        # IMPORTANT:
-        # Do NOT show an OAuth error page.
-        #
-        # Redirect to home instead.
-        #
-
         return RedirectResponse(
             url=FRONTEND_HOME,
             status_code=303
         )
 
 
-    # --------------------------------------------------------
-    # STATE MATCH
-    # --------------------------------------------------------
+    # ========================================================
+    # CHECK STATE
+    # ========================================================
 
     if google_state != saved_state:
 
@@ -253,11 +311,15 @@ def callback(request: Request):
         )
 
 
-    # --------------------------------------------------------
-    # GOOGLE AUTHENTICATION
-    # --------------------------------------------------------
+    # ========================================================
+    # EXCHANGE GOOGLE AUTHORIZATION CODE
+    # ========================================================
 
     try:
+
+        # ----------------------------------------------------
+        # Create OAuth flow again
+        # ----------------------------------------------------
 
         flow = Flow.from_client_secrets_file(
             CREDENTIALS_FILE,
@@ -268,34 +330,36 @@ def callback(request: Request):
 
 
         # ----------------------------------------------------
-        # RESTORE PKCE CODE VERIFIER
+        # Restore PKCE verifier
         # ----------------------------------------------------
 
         flow.code_verifier = code_verifier
 
 
         # ----------------------------------------------------
-        # EXCHANGE AUTHORIZATION CODE FOR TOKENS
+        # Exchange authorization code for tokens
         # ----------------------------------------------------
 
         flow.fetch_token(
-            authorization_response=str(request.url)
+            authorization_response=str(
+                request.url
+            )
         )
 
 
         credentials = flow.credentials
 
 
-        # ----------------------------------------------------
-        # SAVE CREDENTIALS
-        # ----------------------------------------------------
+        # ====================================================
+        # SAVE GMAIL CREDENTIALS
+        # ====================================================
 
         credentials_store["gmail"] = credentials
 
 
-        # ----------------------------------------------------
+        # ====================================================
         # CONNECT TO GMAIL
-        # ----------------------------------------------------
+        # ====================================================
 
         service = build(
             "gmail",
@@ -304,9 +368,9 @@ def callback(request: Request):
         )
 
 
-        # ----------------------------------------------------
+        # ====================================================
         # GET GMAIL PROFILE
-        # ----------------------------------------------------
+        # ====================================================
 
         profile = (
             service
@@ -333,18 +397,18 @@ def callback(request: Request):
         )
 
 
-        # ----------------------------------------------------
-        # SAVE USER INFORMATION IN SESSION
-        # ----------------------------------------------------
+        # ====================================================
+        # SAVE AUTHENTICATION STATE
+        # ====================================================
 
         request.session["user_email"] = email
 
         request.session["authenticated"] = True
 
 
-        # ----------------------------------------------------
-        # REMOVE OAUTH TEMPORARY DATA
-        # ----------------------------------------------------
+        # ====================================================
+        # REMOVE TEMPORARY OAUTH DATA
+        # ====================================================
 
         request.session.pop(
             "oauth_state",
@@ -364,24 +428,28 @@ def callback(request: Request):
         print("Email:", email)
         print("Messages:", messages_total)
         print("Threads:", threads_total)
+        print("Authenticated:", True)
         print("========================================")
         print()
 
 
-        # ----------------------------------------------------
-        # IMPORTANT:
+        # ====================================================
+        # REDIRECT TO FRONTEND DASHBOARD
+        # ====================================================
         #
-        # Instead of leaving the OAuth callback in browser
-        # history, use an HTML page with location.replace().
+        # location.replace() prevents the OAuth callback URL
+        # from remaining as the active browser URL.
         #
-        # This replaces the callback URL in browser history.
-        # ----------------------------------------------------
 
         html = f"""
         <!DOCTYPE html>
         <html>
         <head>
-            <title>Login Successful</title>
+            <title>InboxIQ - Login Successful</title>
+            <meta
+                http-equiv="Cache-Control"
+                content="no-store"
+            >
         </head>
 
         <body>
@@ -396,18 +464,36 @@ def callback(request: Request):
         </html>
         """
 
+
         response = HTMLResponse(
             content=html,
             status_code=200
         )
 
-        # Prevent browser caching of OAuth callback
-        response.headers["Cache-Control"] = "no-store"
-        response.headers["Pragma"] = "no-cache"
-        response.headers["Expires"] = "0"
+
+        # ----------------------------------------------------
+        # Prevent OAuth callback caching
+        # ----------------------------------------------------
+
+        response.headers[
+            "Cache-Control"
+        ] = "no-store"
+
+        response.headers[
+            "Pragma"
+        ] = "no-cache"
+
+        response.headers[
+            "Expires"
+        ] = "0"
+
 
         return response
 
+
+    # ========================================================
+    # GOOGLE AUTHENTICATION ERROR
+    # ========================================================
 
     except Exception as e:
 
@@ -419,7 +505,10 @@ def callback(request: Request):
         print("========================================")
         print()
 
-        # Clean OAuth temporary session data
+
+        # ----------------------------------------------------
+        # Remove temporary OAuth information
+        # ----------------------------------------------------
 
         request.session.pop(
             "oauth_state",
@@ -431,8 +520,10 @@ def callback(request: Request):
             None
         )
 
-        # Do NOT show the callback error page.
-        # Send user back to landing page.
+
+        # ----------------------------------------------------
+        # Return to landing page
+        # ----------------------------------------------------
 
         return RedirectResponse(
             url=FRONTEND_HOME,
@@ -441,16 +532,22 @@ def callback(request: Request):
 
 
 # ============================================================
-# CHECK LOGIN STATUS
+# CHECK AUTHENTICATION STATUS
 # ============================================================
 
 @router.get("/status")
 def auth_status(request: Request):
 
     authenticated = (
-        request.session.get("authenticated", False)
-        and credentials_store.get("gmail") is not None
+        request.session.get(
+            "authenticated",
+            False
+        )
+        and credentials_store.get(
+            "gmail"
+        ) is not None
     )
+
 
     return {
         "authenticated": authenticated,
@@ -474,7 +571,7 @@ def logout(request: Request):
 
 
     # --------------------------------------------------------
-    # REMOVE GMAIL CREDENTIALS
+    # Remove Gmail credentials
     # --------------------------------------------------------
 
     credentials_store.pop(
@@ -484,7 +581,7 @@ def logout(request: Request):
 
 
     # --------------------------------------------------------
-    # CLEAR SESSION
+    # Clear complete session
     # --------------------------------------------------------
 
     request.session.clear()
@@ -497,6 +594,10 @@ def logout(request: Request):
     print()
 
 
+    # --------------------------------------------------------
+    # Redirect to landing page
+    # --------------------------------------------------------
+
     response = RedirectResponse(
         url=FRONTEND_HOME,
         status_code=303
@@ -504,12 +605,20 @@ def logout(request: Request):
 
 
     # --------------------------------------------------------
-    # PREVENT CACHE
+    # Prevent caching
     # --------------------------------------------------------
 
-    response.headers["Cache-Control"] = "no-store"
-    response.headers["Pragma"] = "no-cache"
-    response.headers["Expires"] = "0"
+    response.headers[
+        "Cache-Control"
+    ] = "no-store"
+
+    response.headers[
+        "Pragma"
+    ] = "no-cache"
+
+    response.headers[
+        "Expires"
+    ] = "0"
 
 
     return response

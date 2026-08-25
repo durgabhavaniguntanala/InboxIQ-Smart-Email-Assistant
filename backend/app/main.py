@@ -20,17 +20,18 @@ app.add_middleware(
     SessionMiddleware,
 
     # IMPORTANT:
-    # Keep this secret unchanged while developing.
-    # In production use a strong random secret.
+    # Use a strong secret in production.
     secret_key="inboxiq-secret-key-change-later",
 
     session_cookie="inboxiq_session",
 
     max_age=3600,
 
-    same_site="lax",
+    # Required when frontend and backend are on different sites
+    same_site="none",
 
-    https_only=False
+    # Render uses HTTPS
+    https_only=True
 )
 
 
@@ -41,8 +42,9 @@ app.add_middleware(
 app.add_middleware(
     CORSMiddleware,
 
+    # Local frontend during development
     allow_origins=[
-        "http://localhost:5173"
+        "http://localhost:5173",
     ],
 
     allow_credentials=True,
@@ -76,19 +78,15 @@ def get_emails(request: Request):
     # --------------------------------------------------------
 
     if not request.session.get("authenticated"):
-
         return {
             "error": "NOT_AUTHENTICATED"
         }
 
 
-    credentials = auth.credentials_store.get(
-        "gmail"
-    )
+    credentials = auth.credentials_store.get("gmail")
 
 
     if not credentials:
-
         return {
             "error": "NOT_AUTHENTICATED"
         }
@@ -100,7 +98,6 @@ def get_emails(request: Request):
             credentials,
             max_results=10
         )
-
 
         return {
             "count": len(emails),
@@ -114,7 +111,6 @@ def get_emails(request: Request):
         print("GMAIL FETCH ERROR")
         print(str(e))
         print("========================================")
-
 
         return {
             "error": "Unable to fetch your Gmail emails.",
@@ -137,19 +133,15 @@ def get_single_email(
     # --------------------------------------------------------
 
     if not request.session.get("authenticated"):
-
         return {
             "error": "NOT_AUTHENTICATED"
         }
 
 
-    credentials = auth.credentials_store.get(
-        "gmail"
-    )
+    credentials = auth.credentials_store.get("gmail")
 
 
     if not credentials:
-
         return {
             "error": "NOT_AUTHENTICATED"
         }
@@ -162,7 +154,6 @@ def get_single_email(
             email_id
         )
 
-
         return email
 
 
@@ -172,7 +163,6 @@ def get_single_email(
         print("SINGLE EMAIL ERROR")
         print(str(e))
         print("========================================")
-
 
         return {
             "error": "Unable to fetch this Gmail email.",
